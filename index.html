@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>রওদাতুল হুদা - সালমান ভাইয়ের পাঠাগার</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap');
+        body { 
+            font-family: 'Hind Siliguri', sans-serif; 
+            background-color: #050505; 
+            color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .modal-bg-solid { background-color: #050505 !important; }
+        body.modal-open { overflow: hidden !important; height: 100vh; }
+        .scrollable-form { max-height: 80vh; overflow-y: auto; padding-bottom: 100px; }
+        
+        /* Smooth transitions */
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="pb-24">
+
+    <!-- Top Navigation -->
+    <nav class="sticky top-0 z-50 bg-black/95 backdrop-blur-md border-b border-white/5 px-4 py-4">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 p-2 rounded-xl text-black shadow-lg shadow-amber-500/20">
+                    <i data-lucide="library"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-white leading-none">রওদাতুল হুদা</h1>
+                    <p class="text-[9px] text-amber-500 font-bold uppercase tracking-widest mt-1">সালমান ভাইয়ের পাঠাগার</p>
+                </div>
+            </div>
+            <div id="nav-actions" class="flex gap-2"></div>
+        </div>
+    </nav>
+
+    <!-- Stats Bar -->
+    <div class="max-w-4xl mx-auto px-4 mt-6 grid grid-cols-3 gap-3">
+        <div class="bg-slate-900/50 p-3 rounded-2xl border border-white/5 text-center shadow-xl">
+            <p class="text-[8px] text-slate-500 font-bold uppercase mb-1">মোট কিতাব</p>
+            <p id="stat-total" class="text-lg font-black text-white">0</p>
+        </div>
+        <div class="bg-emerald-500/5 p-3 rounded-2xl border border-emerald-500/10 text-center shadow-xl">
+            <p class="text-[8px] text-emerald-500 font-bold uppercase mb-1">সদকায়ে জারিয়া</p>
+            <p id="stat-waqf" class="text-lg font-black text-emerald-500">0</p>
+        </div>
+        <div class="bg-rose-500/5 p-3 rounded-2xl border border-rose-500/10 text-center shadow-xl">
+            <p class="text-[8px] text-rose-500 font-bold uppercase mb-1">পাঠরত</p>
+            <p id="stat-borrowed" class="text-lg font-black text-rose-500">0</p>
+        </div>
+    </div>
+
+    <!-- Admin Tools -->
+    <div id="admin-tools" class="hidden max-w-4xl mx-auto px-4 mt-6">
+        <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500/20 p-2 rounded-lg text-amber-500"><i data-lucide="settings" size="16"></i></div>
+                <p class="text-xs font-bold text-amber-200">এডমিন মোড সক্রিয়</p>
+            </div>
+            <button onclick="openModal('modal-pin-change')" class="text-[10px] bg-amber-500 text-black px-3 py-1.5 rounded-lg font-black uppercase shadow-lg shadow-amber-500/20">পিন পরিবর্তন</button>
+        </div>
+    </div>
+
+    <!-- Search Section -->
+    <div class="max-w-4xl mx-auto px-4 mt-6">
+        <div class="relative group">
+            <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-amber-500 transition-colors" size="18"></i>
+            <input type="text" id="search-input" oninput="renderBooks()" placeholder="কিতাব বা লেখকের নাম..." class="w-full bg-slate-900/50 border border-white/10 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 ring-amber-500/20 transition-all">
+        </div>
+        <div id="category-bar" class="flex gap-2 overflow-x-auto no-scrollbar py-4"></div>
+    </div>
+
+    <!-- Main Book List -->
+    <div id="book-grid" class="max-w-4xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-4 pb-10"></div>
+
+    <!-- Modals -->
+    <!-- Login Modal -->
+    <div id="modal-login" class="hidden fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-6">
+        <div class="bg-slate-900 border border-white/10 w-full max-w-xs p-8 rounded-[2.5rem] text-center shadow-2xl">
+            <h2 class="text-xl font-bold mb-6 text-white">এডমিন পিন দিন</h2>
+            <input type="password" id="pin-input" class="w-full bg-black border border-white/10 p-4 rounded-xl text-center text-2xl tracking-[0.5em] mb-4 outline-none shadow-inner" placeholder="••••">
+            <button onclick="checkAdmin()" class="w-full py-4 bg-amber-500 text-black rounded-xl font-black uppercase text-xs active:scale-95 transition-all">প্রবেশ করুন</button>
+            <div class="mt-6 pt-4 border-t border-white/5">
+                <button onclick="resetPinPrompt()" class="text-rose-500 text-[10px] font-bold uppercase underline">পিন ভুলে গেছেন?</button>
+            </div>
+            <button onclick="closeModal('modal-login')" class="mt-4 text-slate-500 text-[10px] font-bold uppercase">বন্ধ করুন</button>
+        </div>
+    </div>
+
+    <!-- Add Book Modal -->
+    <div id="modal-add" class="hidden fixed inset-0 z-[100] modal-bg-solid flex flex-col">
+        <div class="p-6 border-b border-white/5 flex justify-between items-center bg-black">
+            <h2 class="text-lg font-black text-white">নতুন কিতাব যোগ</h2>
+            <button onclick="closeModal('modal-add')" class="text-slate-400 p-2 bg-white/5 rounded-full"><i data-lucide="x"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 scrollable-form modal-bg-solid">
+            <div class="max-w-md mx-auto space-y-5">
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black text-slate-500 uppercase ml-1 tracking-widest">কিতাবের নাম *</label>
+                    <input id="add-title" class="w-full bg-slate-900/60 border border-white/10 p-4 rounded-2xl outline-none text-sm focus:border-amber-500 shadow-inner">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black text-slate-500 uppercase ml-1 tracking-widest">লেখকের নাম (রহিমাহুল্লাহ সহ) *</label>
+                    <input id="add-author" class="w-full bg-slate-900/60 border border-white/10 p-4 rounded-2xl outline-none text-sm focus:border-amber-500 shadow-inner">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black text-slate-500 uppercase ml-1">অনুবাদক</label>
+                        <input id="add-translator" class="w-full bg-slate-900/60 border border-white/10 p-4 rounded-2xl outline-none text-sm">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black text-slate-500 uppercase ml-1">সম্পাদক</label>
+                        <input id="add-editor" class="w-full bg-slate-900/60 border border-white/10 p-4 rounded-2xl outline-none text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black text-slate-500 uppercase ml-1">তাক নম্বর</label>
+                        <input id="add-shelf" value="১" class="w-full bg-slate-900/60 border border-white/10 p-4 rounded-2xl outline-none text-sm">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black text-slate-500 uppercase ml-1">মোট পৃষ্ঠা</label>
+                        <input id="add-pages" class="w-full bg-slate-900/60 border border-white/10 p-4 rounded-2xl outline-none text-sm">
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black text-slate-500 uppercase ml-1 tracking-widest">সংগ্রহের ধরন</label>
+                    <select id="add-type" class="w-full bg-slate-900/60 border border-white/10 p-4 rounded-2xl outline-none text-sm appearance-none">
+                        <option value="waqf">সদকায়ে জারিয়াহ</option>
+                        <option value="personal">ব্যক্তিগত সংগ্রহ</option>
+                    </select>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black text-slate-500 uppercase ml-1 tracking-widest">বিষয়</label>
+                    <select id="add-category" class="w-full bg-slate-900/60 border border-white/10 p-4 rounded-2xl outline-none text-sm appearance-none">
+                        <option>আকিদা</option><option>সালাত</option><option>হাদিস</option><option>ফিকহ</option><option>সীরাত</option><option>আখলাক</option><option>দুয়া ও যিকির</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="p-6 bg-black border-t border-white/5 shadow-2xl">
+            <button onclick="saveBook()" class="max-w-md mx-auto w-full py-5 bg-amber-500 text-black rounded-2xl font-black uppercase shadow-xl shadow-amber-500/10 active:scale-95 transition-all">সংরক্ষণ করুন</button>
+        </div>
+    </div>
+
+    <!-- Borrow Modal -->
+    <div id="modal-borrow" class="hidden fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-6">
+        <div class="bg-slate-900 border border-white/10 w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl">
+            <h3 id="borrow-title" class="text-lg font-bold text-white mb-6">কিতাবের নাম</h3>
+            <div class="space-y-4">
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black text-slate-500 uppercase ml-1">গৃহীতার নাম</label>
+                    <input id="borrow-name" class="w-full bg-black border border-white/10 p-4 rounded-xl outline-none shadow-inner" placeholder="নাম লিখুন...">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black text-slate-500 uppercase ml-1">তারিখ</label>
+                    <input type="date" id="borrow-date" class="w-full bg-black border border-white/10 p-4 rounded-xl outline-none shadow-inner">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="deleteBook()" class="p-4 bg-rose-500/10 text-rose-500 rounded-2xl border border-rose-500/20 active:scale-90 transition-all"><i data-lucide="trash-2"></i></button>
+                    <button onclick="saveBorrow()" class="flex-1 py-4 bg-amber-500 text-black rounded-2xl font-black uppercase active:scale-95 transition-all shadow-lg">আপডেট</button>
+                </div>
+            </div>
+            <button onclick="closeModal('modal-borrow')" class="w-full mt-4 text-slate-500 text-[10px] font-bold uppercase">বন্ধ করুন</button>
+        </div>
+    </div>
+
+    <!-- PIN Change Modal -->
+    <div id="modal-pin-change" class="hidden fixed inset-0 z-[110] bg-black/98 flex items-center justify-center p-6">
+        <div class="bg-slate-900 border border-white/10 w-full max-w-xs p-8 rounded-[2.5rem] text-center shadow-2xl">
+            <h2 class="text-xl font-bold mb-6 text-white">নতুন পিন সেট করুন</h2>
+            <input type="password" id="new-pin" maxlength="4" class="w-full bg-black border border-white/10 p-4 rounded-xl text-center text-2xl tracking-[0.5em] mb-6 outline-none" placeholder="••••">
+            <button onclick="changePin()" class="w-full py-4 bg-emerald-500 text-black rounded-xl font-black uppercase text-xs shadow-xl shadow-emerald-500/10">পিন আপডেট করুন</button>
+            <button onclick="closeModal('modal-pin-change')" class="mt-4 text-slate-500 text-[10px] font-bold uppercase">বন্ধ করুন</button>
+        </div>
+    </div>
+
+    <script>
+        // Data & State
+        let library = JSON.parse(localStorage.getItem('rh_v14_data')) || [];
+        let isAdmin = false;
+        let adminPin = localStorage.getItem('rh_v14_pin') || '1234';
+        let currentFilter = 'সব কিতাব';
+        let currentEditId = null;
+
+        const categories = ["সব কিতাব", "আকিদা", "সালাত", "হাদিস", "ফিকহ", "সীরাত", "আখলাক", "দুয়া ও যিকির"];
+
+        function init() { 
+            renderNav(); 
+            renderStats(); 
+            renderCategories(); 
+            renderBooks(); 
+            lucide.createIcons(); 
+        }
+
+        function renderNav() {
+            const container = document.getElementById('nav-actions');
+            const tools = document.getElementById('admin-tools');
+            
+            if (isAdmin) {
+                container.innerHTML = `
+                    <div class="flex gap-2">
+                        <button onclick="openModal('modal-add')" class="bg-amber-500 text-black px-4 py-2 rounded-xl text-xs font-black shadow-lg shadow-amber-500/20 active:scale-95">কিতাব যোগ</button>
+                        <button onclick="logout()" class="p-2 bg-rose-500/10 text-rose-500 rounded-xl border border-rose-500/20 active:scale-95"><i data-lucide="log-out" size="18"></i></button>
+                    </div>`;
+                tools.classList.remove('hidden');
+            } else {
+                container.innerHTML = `<button onclick="openModal('modal-login')" class="bg-slate-900 px-4 py-2 rounded-xl text-xs font-bold border border-white/10 flex items-center gap-2"><i data-lucide="shield" size="14"></i> এডমিন</button>`;
+                tools.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function renderStats() {
+            document.getElementById('stat-total').innerText = library.length;
+            document.getElementById('stat-waqf').innerText = library.filter(b => b.type === 'waqf').length;
+            document.getElementById('stat-borrowed').innerText = library.filter(b => b.isBorrowed).length;
+        }
+
+        function renderCategories() {
+            const bar = document.getElementById('category-bar');
+            bar.innerHTML = categories.map(cat => `
+                <button onclick="setFilter('${cat}')" class="whitespace-nowrap px-5 py-2.5 rounded-2xl text-[11px] font-bold border transition-all ${currentFilter === cat ? 'bg-amber-500 border-amber-500 text-black shadow-lg shadow-amber-500/20' : 'bg-slate-900/50 border-white/5 text-slate-400'}">${cat}</button>`).join('');
+        }
+
+        function renderBooks() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const filtered = library.filter(b => 
+                (b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query)) && 
+                (currentFilter === 'সব কিতাব' || b.category === currentFilter)
+            );
+            
+            const grid = document.getElementById('book-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-20 text-center opacity-30 italic text-sm">কোনো কিতাব নেই...</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(book => `
+                <div class="fade-in relative bg-slate-900/40 rounded-[2rem] border border-white/5 p-6 shadow-2xl overflow-hidden">
+                    ${book.isBorrowed ? `
+                        <div class="absolute inset-0 z-10 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+                            <div class="bg-rose-600 text-white px-3 py-1 rounded-full text-[8px] font-black uppercase mb-2">পাঠরত</div>
+                            <p class="font-bold text-white text-lg">${book.borrowerName}</p>
+                            <p class="text-[10px] text-slate-400 mt-1">${book.borrowDate || ''}</p>
+                            ${isAdmin ? `<button onclick="openBorrow(${book.id})" class="mt-4 text-xs font-bold text-amber-500 underline">আপডেট</button>` : ''}
+                        </div>` : ''}
+                    
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="px-2.5 py-1 rounded-lg text-[8px] font-black uppercase border tracking-widest ${book.type === 'waqf' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-amber-500/10 border-amber-500/20 text-amber-500'}">
+                            ${book.type === 'waqf' ? 'সদকায়ে জারিয়াহ' : 'ব্যক্তিগত সংগ্রহ'}
+                        </span>
+                        ${isAdmin ? `<button onclick="openBorrow(${book.id})" class="text-slate-600 hover:text-white transition-colors"><i data-lucide="edit-2" size="18"></i></button>` : ''}
+                    </div>
+                    
+                    <h3 class="text-lg font-bold text-white line-clamp-1">${book.title}</h3>
+                    <p class="text-amber-500 text-xs font-semibold mb-4">${book.author}</p>
+                    
+                    <div class="grid grid-cols-2 gap-y-3 text-[9px] text-slate-500 border-t border-white/5 pt-4 uppercase font-bold tracking-wider">
+                        <div><p class="mb-0.5 opacity-50 tracking-widest text-[8px]">অনুবাদক</p><p class="text-slate-300 line-clamp-1 normal-case">${book.translator || 'নেই'}</p></div>
+                        <div class="text-right"><p class="mb-0.5 opacity-50 tracking-widest text-[8px]">তাক নং</p><p class="text-slate-300">${book.shelf}</p></div>
+                        <div><p class="mb-0.5 opacity-50 tracking-widest text-[8px]">সম্পাদক</p><p class="text-slate-300 line-clamp-1 normal-case">${book.editor || 'নেই'}</p></div>
+                        <div class="text-right"><p class="mb-0.5 opacity-50 tracking-widest text-[8px]">পৃষ্ঠা</p><p class="text-slate-300">${book.pages || 'N/A'}</p></div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Logic Functions
+        function checkAdmin() {
+            const input = document.getElementById('pin-input').value;
+            if (input === adminPin) {
+                isAdmin = true;
+                closeModal('modal-login');
+                renderNav();
+                renderBooks();
+                document.getElementById('pin-input').value = '';
+            } else {
+                alert("ভুল পিন, সালমান ভাই! আপনার মাস্টার রিসেট পিন হলো '1234' (যদি রিসেট করে থাকেন)।");
+            }
+        }
+
+        function resetPinPrompt() {
+            const secret = prompt("সালমান ভাই, পিন রিসেট করতে আপনার পাঠাগারের নাম লিখুন (বাংলায়):");
+            if (secret === "রওদাতুল হুদা") {
+                adminPin = "1234";
+                localStorage.setItem('rh_v14_pin', "1234");
+                alert("পিন রিসেট সফল! নতুন পিন এখন: 1234");
+                closeModal('modal-login');
+            } else {
+                alert("পাঠাগারের নাম ভুল হয়েছে!");
+            }
+        }
+
+        function changePin() {
+            const newPin = document.getElementById('new-pin').value;
+            if (newPin.length !== 4) return alert("সালমান ভাই, ৪ সংখ্যার পিন দিন।");
+            adminPin = newPin;
+            localStorage.setItem('rh_v14_pin', adminPin);
+            alert("পিন পরিবর্তন সফল হয়েছে!");
+            document.getElementById('new-pin').value = '';
+            closeModal('modal-pin-change');
+        }
+
+        function saveBook() {
+            const title = document.getElementById('add-title').value;
+            const author = document.getElementById('add-author').value;
+            if(!title || !author) return alert("নাম ও লেখক বাধ্যতামূলক!");
+
+            library.unshift({ 
+                id: Date.now(), 
+                title, 
+                author, 
+                translator: document.getElementById('add-translator').value, 
+                editor: document.getElementById('add-editor').value, 
+                shelf: document.getElementById('add-shelf').value || '১', 
+                pages: document.getElementById('add-pages').value, 
+                category: document.getElementById('add-category').value, 
+                type: document.getElementById('add-type').value, 
+                isBorrowed: false 
+            });
+            sync(); closeModal('modal-add');
+            // Clear inputs
+            ['add-title', 'add-author', 'add-translator', 'add-editor', 'add-pages'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        function openBorrow(id) {
+            currentEditId = id; 
+            const book = library.find(b => b.id === id);
+            document.getElementById('borrow-title').innerText = book.title;
+            document.getElementById('borrow-name').value = book.borrowerName || '';
+            document.getElementById('borrow-date').value = book.borrowDate || '';
+            openModal('modal-borrow');
+        }
+
+        function saveBorrow() {
+            const name = document.getElementById('borrow-name').value.trim();
+            const date = document.getElementById('borrow-date').value;
+            library = library.map(b => b.id === currentEditId ? {...b, isBorrowed: !!name, borrowerName: name, borrowDate: date} : b);
+            sync(); closeModal('modal-borrow');
+        }
+
+        function deleteBook() {
+            if(confirm("সালমান ভাই, কিতাবটি কি মুছে ফেলতে চান?")) {
+                library = library.filter(b => b.id !== currentEditId);
+                sync(); closeModal('modal-borrow');
+            }
+        }
+
+        function sync() { 
+            localStorage.setItem('rh_v14_data', JSON.stringify(library)); 
+            renderStats(); 
+            renderBooks(); 
+        }
+
+        function logout() { isAdmin = false; renderNav(); renderBooks(); }
+        function setFilter(c) { currentFilter = c; renderCategories(); renderBooks(); }
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.body.classList.add('modal-open'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.body.classList.remove('modal-open'); }
+
+        init();
+    </script>
+</body>
+  </html>
